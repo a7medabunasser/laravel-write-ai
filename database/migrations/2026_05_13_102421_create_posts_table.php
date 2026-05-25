@@ -16,10 +16,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()
                 ->cascadeOnDelete()
                 ->cascadeOnUpdate();
-            $table->foreignId('category_id')->nullable()
-                ->constrained()
-                ->nullOnDelete()
-                ->nullOnUpdate();
+            $table->foreignId('category_id')->nullable()->constrained()->nullOnDelete()->nullOnUpdate();
             $table->string('title', 500);
             $table->longText('content');
             $table->string('slug')->unique();

@@ -25,17 +25,13 @@ class PostRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required', 'min:3', 'max:255'],
+            'title' => ['required', 'min:3', 'max:500'],
+            'category_id' => ['nullable', 'exists:categories,id'],
             'content' => [
                 'required',
                 'string',
                 'max:999999',
                 new Restricted(['god', 'admin'])
-                // function (string $attribute, string $value, callable $fail) {
-                //     if (str_contains($value, 'god')) {
-                //         $fail('This is not allowed');
-                //     }
-                // }
             ],
             'cover' => [
                 'nullable',

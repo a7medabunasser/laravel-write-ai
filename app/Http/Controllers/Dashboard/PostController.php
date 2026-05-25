@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Dashboard;
 use App\Actions\FileUpload;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\PostRequest;
+use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
 class PostController extends Controller
@@ -50,8 +50,10 @@ class PostController extends Controller
      */
     public function create()
     {
+        $categories = Category::select(['id', 'name'])->get();
         return view('dashboard.posts.create', [
             'post' => new Post(),
+            'categories' => $categories,
         ]);
     }
 
@@ -63,9 +65,14 @@ class PostController extends Controller
         //$fileUpload = app(FileUpload::class);
         $clean = $request->validated();
 
+        $slug = Str::slug($request->post('title'));
+        if (Post::query()->where('slug', $slug)->exists()) {
+            $slug = $slug . '-' . time();
+        }
+
         $data = array_merge($clean, [
             'user_id' => 1, // TODO: get from auth()->id()
-            'slug' => Str::slug($request->post('title')),
+            'slug' => $slug,
             'status' => 'published',
             'cover_image' => $fileUpload->handle(key: 'cover', path: 'covers'),
         ]);
@@ -84,9 +91,11 @@ class PostController extends Controller
     public function show(int $id)
     {
         $post = Post::findOrFail($id);
+        $categories = Category::select(['id', 'name'])->get();
 
         return view('dashboard.posts.show', [
             'post' => $post,
+            'categories ' => $categories
         ]);
     }
 
@@ -99,6 +108,7 @@ class PostController extends Controller
 
         return view('dashboard.posts.edit', [
             'post' => $post,
+            'categories' => Category::all(),
         ]);
     }
 
@@ -110,16 +120,18 @@ class PostController extends Controller
         $post = Post::findOrFail($id);
 
         $clean = $request->validated();
-        $data = \array_merge($clean, [
-            'cover_image' => $fileUpload->handle(key: 'cover', path: 'covers')
-        ]);
+        $previousCover = $post->getOriginal('cover_image');
+        $cover = $fileUpload->handle(key: 'cover', path: 'covers');
+
+        $data = $clean;
+        if ($cover !== null) {
+            $data['cover_image'] = $cover;
+        }
 
         $post->update($data);
 
-        $previous = $post->getPrevious();
-        $prev_cover_image = $previous['cover_image'] ?? null;
-        if ($prev_cover_image !== $post->cover_image) {
-            Storage::disk('public')->delete($previous['cover_image']); // Delete the old cover image from storage
+        if ($cover !== null && $previousCover && $previousCover !== $post->cover_image) {
+            Storage::disk('public')->delete($previousCover); // Delete the old cover image from storage
         }
 
         // PRG: POST Redirect GET
